@@ -17,9 +17,9 @@ class RightPanel extends ConsumerWidget {
       children: [
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xE60A1017),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF263440)),
+            color: const Color(0xF2121A16),
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: const Color(0xFF354037)),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.5),
@@ -35,7 +35,7 @@ class RightPanel extends ConsumerWidget {
                 child: Text(
                   'DEPLOYED MARINES',
                   style: TextStyle(
-                    color: Color(0xFFD8A93A),
+                    color: Color(0xFFC5A66B),
                     fontWeight: FontWeight.w900,
                     fontSize: 12,
                   ),
@@ -57,9 +57,9 @@ class RightPanel extends ConsumerWidget {
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: const Color(0xE60A1017),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF263440)),
+            color: const Color(0xF2121A16),
+            borderRadius: BorderRadius.circular(3),
+            border: Border.all(color: const Color(0xFF354037)),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.5),
@@ -78,7 +78,7 @@ class RightPanel extends ConsumerWidget {
                     const Text(
                       'RESERVE',
                       style: TextStyle(
-                        color: Color(0xFFD8A93A),
+                        color: Color(0xFFC5A66B),
                         fontWeight: FontWeight.w900,
                         fontSize: 12,
                       ),
@@ -86,7 +86,7 @@ class RightPanel extends ConsumerWidget {
                     Text(
                       '${state.reserveSquad.length} ready',
                       style: const TextStyle(
-                        color: Color(0xFF77D48B),
+                        color: Color(0xFF8DAE8A),
                         fontWeight: FontWeight.w900,
                         fontSize: 12,
                       ),
@@ -100,7 +100,7 @@ class RightPanel extends ConsumerWidget {
                   child: Text(
                     'All reserves deployed.',
                     style: TextStyle(
-                      color: Color(0xFFB9C3CC),
+                      color: Color(0xFFB7B9AC),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -113,7 +113,7 @@ class RightPanel extends ConsumerWidget {
                     child: Text(
                       'RESERVES',
                       style: TextStyle(
-                        color: Color(0xFFD8A93A),
+                        color: Color(0xFFC5A66B),
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.5,
@@ -125,8 +125,8 @@ class RightPanel extends ConsumerWidget {
                     ReserveMarineTile(
                       marine: state.reserveSquad[i],
                       selected: state.selectedReserveIndex == i,
-                      canDeploy: state.commandPoints >= 2 &&
-                          state.missionStatus == MissionStatus.active,
+                      canDeploy:
+                          state.commandPoints >= 2 && state.isMarinePhase,
                       onDeploy: () {
                         ref
                             .read(gameStateProvider.notifier)
@@ -163,10 +163,10 @@ class ReserveMarineTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF17362F) : const Color(0xFF131C25),
-          borderRadius: BorderRadius.circular(8),
+          color: selected ? const Color(0xFF17362F) : const Color(0xFF121A16),
+          borderRadius: BorderRadius.circular(3),
           border: Border.all(
-            color: selected ? const Color(0xFF33D6A6) : const Color(0xFF253342),
+            color: selected ? const Color(0xFF33D6A6) : const Color(0xFF354037),
             width: selected ? 2 : 1,
           ),
         ),
@@ -179,7 +179,7 @@ class ReserveMarineTile extends StatelessWidget {
                 backgroundImage: marine.portrait == null
                     ? null
                     : AssetImage(marine.portrait!),
-                backgroundColor: const Color(0xFF263440),
+                backgroundColor: const Color(0xFF354037),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -195,7 +195,7 @@ class ReserveMarineTile extends StatelessWidget {
                       marine.role,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF9FAAB5),
+                        color: Color(0xFF9CA69B),
                         fontSize: 12,
                       ),
                     ),
@@ -209,11 +209,11 @@ class ReserveMarineTile extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: canDeploy ? onDeploy : null,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFD8A93A),
+                    foregroundColor: const Color(0xFFC5A66B),
                     side: BorderSide(
                       color: canDeploy
-                          ? const Color(0xFFD8A93A)
-                          : const Color(0xFF31404C),
+                          ? const Color(0xFFC5A66B)
+                          : const Color(0xFF354037),
                     ),
                   ),
                   child: Text(selected ? 'PICK TILE' : 'DROP 2'),

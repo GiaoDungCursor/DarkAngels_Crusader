@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flame/effects.dart';
@@ -7,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/grid_position.dart';
 import '../providers/game_state_provider.dart';
+import '../providers/settings_provider.dart';
 import 'components/bullet_component.dart';
 import 'components/cover_component.dart';
 import 'components/drop_pod_component.dart';
@@ -14,6 +17,7 @@ import 'components/enemy_base_component.dart';
 import 'components/enemy_component.dart';
 import 'components/grid_overlay_component.dart';
 import 'components/marine_component.dart';
+import 'components/impact_feedback.dart';
 
 class CrusadeGame extends FlameGame {
   CrusadeGame(this.ref);
@@ -31,6 +35,12 @@ class CrusadeGame extends FlameGame {
   String _lastCoverKey = '';
   bool _audioReady = false;
   bool _bgmStarted = false;
+  bool _bgmStarting = false;
+  bool _disposed = false;
+  double _lastVolume = -1;
+
+  bool get acceptsInput =>
+      !_disposed && _isFullyLoaded && !paused && !_cutsceneActive;
 
   final Map<int, MarineComponent> _marineComponents = {};
   final Map<String, EnemyComponent> _enemyComponents = {};
@@ -49,7 +59,7 @@ class CrusadeGame extends FlameGame {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    await _loadAudio();
+    unawaited(_loadAudio());
 
     final state = ref.read(gameStateProvider);
     final mapSprite = await loadSprite(state.map.background);
@@ -63,6 +73,7 @@ class CrusadeGame extends FlameGame {
     _gridOverlay = GridOverlayComponent()..priority = 1;
     world.add(_gridOverlay);
 
+    if (_disposed) return;
     _isFullyLoaded = true;
     if (_pendingResetWorld) {
       _pendingResetWorld = false;
@@ -93,6 +104,7 @@ class CrusadeGame extends FlameGame {
 
   GridPosition? worldToGrid(Vector2 worldPosition) {
     final local = worldPosition - boardOrigin;
+    if (local.x < 0 || local.y < 0) return null;
     final x = local.x ~/ tileSize;
     final y = local.y ~/ tileSize;
     final tile = GridPosition(x, y);
@@ -100,59 +112,115 @@ class CrusadeGame extends FlameGame {
   }
 
   void panCamera(Vector2 delta) {
+    if (!acceptsInput) return;
     camera.viewfinder.position += delta / camera.viewfinder.zoom;
+    _clampCamera();
   }
 
   void zoomCamera(double delta) {
-    camera.viewfinder.zoom = (camera.viewfinder.zoom + delta).clamp(0.55, 2.2);
+    if (!acceptsInput) return;
+    camera.viewfinder.zoom = (camera.viewfinder.zoom + delta).clamp(0.35, 2.2);
+    _clampCamera();
+  }
+
+  void focusSelected() {
+    if (!acceptsInput) return;
+    final marine = gameState.selectedMarine;
+    if (marine == null) return;
+    camera.viewfinder.position = gridToWorld(marine.gridPosition);
+    _clampCamera();
+  }
+
+  void fitBattlefield() {
+    if (!acceptsInput || size.x <= 0 || size.y <= 0) return;
+    final state = gameState;
+    camera.viewfinder.zoom =
+        math.min(
+          size.x / (state.map.width * tileSize),
+          size.y / (state.map.height * tileSize),
+        ) *
+        0.94;
+    camera.viewfinder.position = _mapCenter(state);
+  }
+
+  void _clampCamera() {
+    final state = gameState;
+    final halfWidth = size.x / camera.viewfinder.zoom / 2;
+    final halfHeight = size.y / camera.viewfinder.zoom / 2;
+    final width = state.map.width * tileSize;
+    final height = state.map.height * tileSize;
+    final p = camera.viewfinder.position;
+    camera.viewfinder.position = Vector2(
+      width <= halfWidth * 2
+          ? width / 2
+          : p.x.clamp(halfWidth, width - halfWidth),
+      height <= halfHeight * 2
+          ? height / 2
+          : p.y.clamp(halfHeight, height - halfHeight),
+    );
   }
 
   void selectMarine(int index) {
+    if (!acceptsInput) return;
+    final before = gameState;
     ref.read(gameStateProvider.notifier).selectMarine(index);
-    _playSfx('select.wav');
+    if (gameState.selectedMarineIndex == index && before.isMarinePhase) {
+      _playSfx('select.wav');
+    }
     _syncFromState(force: true);
   }
 
   void handleTileTap(GridPosition tile) {
-    final before = ref.read(gameStateProvider);
+    if (!acceptsInput) return;
+    final before = gameState;
     final mode = before.actionMode;
-    final selectedIndex = before.selectedMarineIndex;
     final attacker = before.selectedMarine;
-    final targetEnemyIndex = before.enemyAt(tile);
-    ref.read(gameStateProvider.notifier).handleTileTap(tile);
+    final accepted = ref.read(gameStateProvider.notifier).handleTileTap(tile);
+    if (!accepted) {
+      _syncFromState(force: true);
+      return;
+    }
+    final after = gameState;
     if (mode == ActionMode.move) {
       _playSfx('move.wav');
-    } else if (mode == ActionMode.deployReserve) {
+    } else if (mode == ActionMode.deployReserve ||
+        mode == ActionMode.deployBeacon ||
+        mode == ActionMode.plantBomb) {
       _playSfx('turn.wav');
-    } else if (mode == ActionMode.shoot ||
-        mode == ActionMode.melee ||
-        mode == ActionMode.ability) {
+    } else if (attacker != null &&
+        (mode == ActionMode.shoot ||
+            mode == ActionMode.melee ||
+            mode == ActionMode.ability)) {
       _playSfx('attack.wav');
-      _marineComponents[selectedIndex]?.pulseAttack();
-      if (attacker != null &&
-          mode != ActionMode.melee &&
-          (targetEnemyIndex != -1 || mode == ActionMode.ability)) {
-        _spawnProjectile(attacker.gridPosition, tile);
-      }
-      if (targetEnemyIndex != -1) {
-        final targetEnemy = before.enemies[targetEnemyIndex];
-        _enemyComponents[targetEnemy.id]?.pulseHit();
+      _marineComponents[before.selectedMarineIndex]?.pulseAttack();
+      var launched = false;
+      for (final enemy in before.enemies) {
+        final survivors = after.enemies.where((e) => e.id == enemy.id);
+        final hpAfter = survivors.isEmpty ? 0 : survivors.first.hp;
+        final damage = enemy.hp - hpAfter;
+        if (damage <= 0) continue;
+        _enemyComponents[enemy.id]?.pulseHit();
+        world.add(
+          ImpactFeedback(
+            position: gridToWorld(enemy.position),
+            damage: damage,
+            delay: mode == ActionMode.melee ? 0 : 0.18,
+          ),
+        );
+        if (!launched && mode != ActionMode.melee) {
+          _spawnProjectile(attacker.gridPosition, enemy.position);
+          launched = true;
+        }
       }
     }
     _syncFromState(force: true);
   }
 
   void attackEnemy(String enemyId) {
-    final state = ref.read(gameStateProvider);
-    final enemyIndex = state.enemies.indexWhere((enemy) => enemy.id == enemyId);
-    if (enemyIndex == -1) return;
-    final enemy = state.enemies[enemyIndex];
-    ref.read(gameStateProvider.notifier).handleTileTap(enemy.position);
-    _playSfx('attack.wav');
-    _enemyComponents[enemyId]?.pulseHit();
-    _marineComponents[state.selectedMarineIndex]?.pulseAttack();
-    _spawnProjectile(state.selectedMarine!.gridPosition, enemy.position);
-    _syncFromState(force: true);
+    if (!acceptsInput) return;
+    final targets = gameState.enemies.where((enemy) => enemy.id == enemyId);
+    if (targets.isEmpty) return;
+    handleTileTap(targets.first.position);
   }
 
   void addRequisitionPoints(int amount) {
@@ -174,9 +242,10 @@ class CrusadeGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
-    if (!_isFullyLoaded) return;
+    if (!_isFullyLoaded || _disposed) return;
 
     Future.microtask(() {
+      if (_disposed || paused) return;
       final state = ref.read(gameStateProvider);
       if (state.activationPhase == ActivationPhase.marines &&
           !_hasTriggeredDeployment) {
@@ -196,6 +265,7 @@ class CrusadeGame extends FlameGame {
             EffectController(duration: 1.15, curve: Curves.easeOutCubic),
             onComplete: () {
               _cutsceneActive = false;
+              _clampCamera();
             },
           ),
         );
@@ -207,13 +277,22 @@ class CrusadeGame extends FlameGame {
         );
       }
 
+      final volume = ref.read(settingsProvider).volume;
+      if (volume != _lastVolume && _audioReady) {
+        _lastVolume = volume;
+        unawaited(
+          FlameAudio.bgm.audioPlayer
+              .setVolume(volume * 0.12)
+              .catchError((Object _) {}),
+        );
+      }
       ref.read(gameStateProvider.notifier).tickSimulation(dt);
       _syncFromState();
     });
   }
 
   void _syncFromState({bool force = false}) {
-    if (!_isFullyLoaded) return;
+    if (!_isFullyLoaded || _disposed) return;
     final state = ref.read(gameStateProvider);
     if (!force && state.revision == _lastRevision) return;
     _lastRevision = state.revision;
@@ -376,37 +455,68 @@ class CrusadeGame extends FlameGame {
         'turn.wav',
         'ambient.wav',
       ]);
+      if (_disposed) return;
       _audioReady = true;
-      FlameAudio.bgm.initialize();
-      try {
-        await FlameAudio.bgm.play('ambient.wav', volume: 0.12);
-        _bgmStarted = true;
-      } catch (_) {
-        _bgmStarted = false;
-      }
+      await FlameAudio.bgm.initialize();
+      if (_disposed) return;
+      await _startBgm();
     } catch (_) {
       _audioReady = false;
     }
   }
 
-  void _playSfx(String fileName) {
-    if (!_audioReady) return;
-    if (!_bgmStarted) {
-      FlameAudio.bgm
-          .play('ambient.wav', volume: 0.12)
-          .then((_) {
-            _bgmStarted = true;
-          })
-          .catchError((_) {
-            _bgmStarted = false;
-          });
+  Future<void> _startBgm() async {
+    if (_disposed || _bgmStarted || _bgmStarting) return;
+    _bgmStarting = true;
+    try {
+      await FlameAudio.bgm.play(
+        'ambient.wav',
+        volume: ref.read(settingsProvider).volume * 0.12,
+      );
+      if (_disposed) {
+        await FlameAudio.bgm.stop();
+      } else {
+        _bgmStarted = true;
+      }
+    } catch (_) {
+      // Web browsers may require the first player gesture before audio starts.
+      _bgmStarted = false;
+    } finally {
+      _bgmStarting = false;
     }
-    FlameAudio.play(fileName, volume: 0.55);
+  }
+
+  Future<void> _playSfx(String fileName) async {
+    if (!_audioReady || _disposed) return;
+    final volume = ref.read(settingsProvider).volume;
+    if (volume <= 0) return;
+    unawaited(_startBgm());
+    try {
+      await FlameAudio.play(fileName, volume: volume * 0.55);
+    } catch (_) {
+      // Audio must never interrupt tactical input.
+    }
+  }
+
+  void shutdown() {
+    if (_disposed) return;
+    _disposed = true;
+    pauseEngine();
+    if (_audioReady) {
+      unawaited(FlameAudio.bgm.stop().catchError((Object _) {}));
+    }
+  }
+
+  @override
+  void onRemove() {
+    shutdown();
+    super.onRemove();
   }
 
   /// Called from CommandScreen after startMission() updates the state.
   /// Clears all existing entity components and re-syncs from scratch.
   Future<void> resetWorld() async {
+    if (_disposed) return;
     if (!_isFullyLoaded) {
       _pendingResetWorld = true;
       return;
@@ -437,7 +547,9 @@ class CrusadeGame extends FlameGame {
     final state = ref.read(gameStateProvider);
 
     // Update background to match new map
-    _background.sprite = await loadSprite(state.map.background);
+    final newBackground = await loadSprite(state.map.background);
+    if (_disposed) return;
+    _background.sprite = newBackground;
     _background.size = Vector2(
       state.map.width * tileSize,
       state.map.height * tileSize,

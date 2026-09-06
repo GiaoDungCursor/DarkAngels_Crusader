@@ -1,132 +1,248 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../models/mission.dart';
+import '../models/tactical_map.dart';
 import '../providers/settings_provider.dart';
+import '../theme/crusade_theme.dart';
+import '../widgets/crusade_chrome.dart';
+import 'command_screen.dart';
 import 'hub_screen.dart';
 
 class MainMenuScreen extends ConsumerWidget {
   const MainMenuScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFF070A0E),
-          image: DecorationImage(
-            image: AssetImage('assets/images/backgrounds/main_menu_bg.png'),
-            fit: BoxFit.cover,
-            colorFilter: ColorFilter.mode(
-              Color(0xB3000000), // 70% black overlay for readability
-              BlendMode.darken,
-            ),
-          ),
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        const CampaignBackdrop(
+          asset: 'assets/portraits/cpt_varro.png',
+          character: true,
         ),
-        child: Center(
+        const Positioned.fill(child: EmberField()),
+        SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.public, size: 80, color: Color(0xFFD8A93A)),
-              const SizedBox(height: 20),
-              const Text(
-                'DARK ANGELS',
-                style: TextStyle(
-                  fontSize: 48,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                  letterSpacing: 8.0,
-                  shadows: [
-                    Shadow(color: Colors.black, blurRadius: 10, offset: Offset(0, 4)),
-                  ],
+              CampaignHeader(
+                section: 'CRUSADE COMMAND',
+                trailing: IconButton(
+                  tooltip: 'Settings',
+                  icon: const Icon(Icons.tune, size: 20),
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const SettingsDialog(),
+                  ),
                 ),
               ),
-              const Text(
-                'CRUSADE COMMAND',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFFB9C3CC),
-                  letterSpacing: 4.0,
-                  shadows: [
-                    Shadow(color: Colors.black, blurRadius: 10, offset: Offset(0, 4)),
-                  ],
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final compact = box.maxWidth < 760;
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 28 : 72,
+                        vertical: 32,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: (box.maxHeight - 64).clamp(
+                            0,
+                            double.infinity,
+                          ),
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SizedBox(
+                            width: compact ? 460 : 510,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Kicker('I Legion  /  The Unforgiven'),
+                                const SizedBox(height: 24),
+                                Text(
+                                  'DARK\nANGELS',
+                                  style: CrusadeTheme.display(
+                                    compact ? 60 : 88,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                const Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 32,
+                                      child: Divider(color: CrusadeTheme.brass),
+                                    ),
+                                    SizedBox(width: 14),
+                                    Kicker('Crusade Command'),
+                                  ],
+                                ),
+                                const SizedBox(height: 24),
+                                const SizedBox(
+                                  width: 350,
+                                  child: Text(
+                                    'Command the few. Defy the darkness.',
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      color: CrusadeTheme.bone,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                const SizedBox(
+                                  width: 350,
+                                  child: Text(
+                                    'A tactical campaign of brotherhood, sacrifice, and the hunt for the Fallen.',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      height: 1.6,
+                                      color: CrusadeTheme.muted,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 32),
+                                SizedBox(
+                                  width: 336,
+                                  child: FilledButton(
+                                    key: const ValueKey('begin-crusade'),
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => const HubScreen(),
+                                      ),
+                                    ),
+                                    child: const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text('BEGIN CRUSADE'),
+                                        Icon(Icons.arrow_forward, size: 18),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  width: 336,
+                                  child: OutlinedButton(
+                                    key: const ValueKey('quick-deploy'),
+                                    onPressed: () {
+                                      final map = campaignMaps.first;
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => CommandScreen(
+                                            mission: Mission(
+                                              map.name,
+                                              map.subtitle,
+                                              map.icon,
+                                              map.control,
+                                              map.threat,
+                                              map.rewardRP,
+                                            ),
+                                            missionIndex: 0,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text('QUICK DEPLOY'),
+                                        Icon(Icons.flight_land, size: 18),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                TextButton.icon(
+                                  onPressed: () => showFieldManual(context),
+                                  icon: const Icon(
+                                    Icons.menu_book_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'FIELD MANUAL',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      letterSpacing: 1.7,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
-              const SizedBox(height: 80),
-              _MenuButton(
-                label: 'START CAMPAIGN',
-                onTap: () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => const HubScreen()),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              _MenuButton(
-                label: 'SETTINGS',
-                onTap: () => _showSettingsDialog(context, ref),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Kicker(
+                        'Repent. For tomorrow you die.',
+                        color: CrusadeTheme.muted,
+                      ),
+                    ),
+                    Kicker('I / III'),
+                  ],
+                ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  void _showSettingsDialog(BuildContext context, WidgetRef ref) {
-    showDialog(context: context, builder: (ctx) => const SettingsDialog());
-  }
+      ],
+    ),
+  );
 }
 
-class _MenuButton extends StatefulWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _MenuButton({required this.label, required this.onTap});
-
-  @override
-  State<_MenuButton> createState() => _MenuButtonState();
-}
-
-class _MenuButtonState extends State<_MenuButton> {
-  bool _isHovering = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovering = true),
-      onExit: (_) => setState(() => _isHovering = false),
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          width: 300,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            color: _isHovering
-                ? const Color(0xFFD8A93A)
-                : const Color(0xFF101820),
-            border: Border.all(color: const Color(0xFFD8A93A), width: 2),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            widget.label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2.0,
-              color: _isHovering
-                  ? const Color(0xFF070A0E)
-                  : const Color(0xFFD8A93A),
+void showFieldManual(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text('Field manual', style: CrusadeTheme.display(28)),
+    content: const SizedBox(
+      width: 470,
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Kicker('Your orders'),
+            SizedBox(height: 14),
+            Text(
+              'Select a battle-brother, choose an order, then select a highlighted tile. Each brother starts a round with 2 action points.',
             ),
-          ),
+            SizedBox(height: 16),
+            Text(
+              'Use cover to break line of sight. Gold tiles are firing positions; green, amber, and red movement tiles show increasing exposure.',
+            ),
+            SizedBox(height: 16),
+            Text(
+              'Spend command points on abilities and reinforcements. Complete every objective to secure victory.',
+            ),
+            SizedBox(height: 24),
+            Kicker('Keyboard & camera'),
+            SizedBox(height: 12),
+            Text(
+              '1–9  Select squad member\nTab  Next available brother\nQ / W / E / R  Move / Shoot / Melee / Ability\nO / B / X  Overwatch / Beacon / Bomb\nF  Focus selected brother\nSpace  End squad turn\nEsc  Pause\nMiddle mouse drag  Pan\nMouse wheel  Zoom',
+            ),
+          ],
         ),
       ),
-    );
-  }
-}
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('UNDERSTOOD'),
+      ),
+    ],
+  ),
+);
 
 class SettingsDialog extends ConsumerWidget {
   const SettingsDialog({super.key});
@@ -134,45 +250,56 @@ class SettingsDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-
     return AlertDialog(
-      backgroundColor: const Color(0xFF101820),
-      title: const Text(
-        'SETTINGS',
-        style: TextStyle(color: Color(0xFFD8A93A), fontWeight: FontWeight.bold),
-      ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Difficulty', style: TextStyle(color: Colors.white)),
-          const SizedBox(height: 8),
-          SegmentedButton<Difficulty>(
-            segments: const [
-              ButtonSegment(value: Difficulty.easy, label: Text('Easy')),
-              ButtonSegment(value: Difficulty.normal, label: Text('Normal')),
-              ButtonSegment(value: Difficulty.hard, label: Text('Hard')),
+      title: Text('Campaign settings', style: CrusadeTheme.display(26)),
+      content: SizedBox(
+        width: 360,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Kicker('Difficulty'),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final difficulty in Difficulty.values)
+                    ChoiceChip(
+                      label: Text(difficulty.name.toUpperCase()),
+                      selected: settings.difficulty == difficulty,
+                      onSelected: (_) => ref
+                          .read(settingsProvider.notifier)
+                          .setDifficulty(difficulty),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Difficulty applies when a mission starts.',
+                style: TextStyle(fontSize: 12, color: CrusadeTheme.muted),
+              ),
+              const SizedBox(height: 24),
+              const Kicker('Battle audio'),
+              Slider(
+                value: settings.volume,
+                label: '${(settings.volume * 100).round()}%',
+                onChanged: ref.read(settingsProvider.notifier).setVolume,
+              ),
+              Text(
+                settings.volume == 0
+                    ? 'Muted'
+                    : 'Volume ${(settings.volume * 100).round()}%',
+                style: const TextStyle(fontSize: 12, color: CrusadeTheme.muted),
+              ),
             ],
-            selected: {settings.difficulty},
-            onSelectionChanged: (set) {
-              ref.read(settingsProvider.notifier).setDifficulty(set.first);
-            },
-            style: SegmentedButton.styleFrom(
-              backgroundColor: const Color(0xFF070A0E),
-              foregroundColor: Colors.white,
-              selectedForegroundColor: Colors.black,
-              selectedBackgroundColor: const Color(0xFFD8A93A),
-            ),
           ),
-        ],
+        ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text(
-            'CLOSE',
-            style: TextStyle(color: Color(0xFFD8A93A)),
-          ),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('CLOSE'),
         ),
       ],
     );

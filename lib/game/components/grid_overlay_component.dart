@@ -16,7 +16,7 @@ class GridOverlayComponent extends PositionComponent
   final Paint _linePaint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1
-    ..color = const Color(0x663E4C59);
+    ..color = const Color(0x334E5B50);
   final Paint _movePaint = Paint()..color = const Color(0x553A8DFF);
   final Paint _shootPaint = Paint()..color = const Color(0x55FFB15E);
   final Paint _meleePaint = Paint()..color = const Color(0x55FF6B5F);
@@ -34,6 +34,15 @@ class GridOverlayComponent extends PositionComponent
     super.render(canvas);
     final snapshot = state;
     if (snapshot == null) return;
+
+    // These getters run pathfinding and threat evaluation; evaluate once per
+    // frame, not once for each tile on the board.
+    final highlighted = snapshot.highlightedTiles;
+    final threats = snapshot.actionMode == ActionMode.move
+        ? snapshot.movementThreats
+        : const <GridPosition, ThreatLevel>{};
+    final shielded = snapshot.shieldedMarines;
+    final objectives = snapshot.objectiveHighlights;
 
     for (var y = 0; y < snapshot.rows; y++) {
       for (var x = 0; x < snapshot.columns; x++) {
@@ -71,11 +80,11 @@ class GridOverlayComponent extends PositionComponent
           );
         }
 
-        if (snapshot.shieldedMarines.contains(tile)) {
+        if (shielded.contains(tile)) {
           // Draw shield on the marine
           _drawTileGlyph(canvas, rect, Icons.shield, const Color(0xFF3A8DFF));
         }
-        if (snapshot.objectiveHighlights.contains(tile)) {
+        if (objectives.contains(tile)) {
           canvas.drawRect(
             rect.deflate(8),
             Paint()..color = const Color(0x6633D6A6),
@@ -97,10 +106,10 @@ class GridOverlayComponent extends PositionComponent
           );
         }
         // Deployment rendering removed
-        if (snapshot.highlightedTiles.contains(tile)) {
+        if (highlighted.contains(tile)) {
           var paint = _movePaint;
           if (snapshot.actionMode == ActionMode.move) {
-            final threat = snapshot.movementThreats[tile];
+            final threat = threats[tile];
             paint = switch (threat) {
               ThreatLevel.safe => Paint()..color = const Color(0x332ECC71),
               ThreatLevel.warning => Paint()..color = const Color(0x44F1C40F),
@@ -118,7 +127,15 @@ class GridOverlayComponent extends PositionComponent
               _ => _movePaint,
             };
           }
-          canvas.drawRect(rect, paint);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(rect.deflate(2), const Radius.circular(4)),
+            paint,
+          );
+          _drawCornerTicks(
+            canvas,
+            rect.deflate(2),
+            paint.color.withValues(alpha: 0.75),
+          );
         }
         canvas.drawRect(rect, _linePaint);
       }
@@ -126,7 +143,7 @@ class GridOverlayComponent extends PositionComponent
   }
 
   @override
-  void onTapDown(TapDownEvent event) {
+  void onTapUp(TapUpEvent event) {
     final tile = game.worldToGrid(event.localPosition + position);
     if (tile != null) {
       game.handleTileTap(tile);

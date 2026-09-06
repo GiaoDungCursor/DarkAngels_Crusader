@@ -27,7 +27,7 @@ class SettingsNotifier extends Notifier<SettingsState> {
   }
 
   void setVolume(double vol) {
-    state = state.copyWith(volume: vol);
+    state = state.copyWith(volume: vol.clamp(0.0, 1.0));
   }
 }
 

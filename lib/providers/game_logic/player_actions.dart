@@ -21,10 +21,7 @@ extension PlayerActionsLogic on GameStateNotifier {
     final distance = path.length - 1;
     final maxAllowed = marine.actionPoints >= 2 ? GameState.marineMoveRange : 2;
     if (distance <= 0 || distance > maxAllowed) {
-      state = emit(
-        state,
-        'Move rejected: target out of reach.',
-      );
+      state = emit(state, 'Move rejected: target out of reach.');
       return false;
     }
 
@@ -43,7 +40,6 @@ extension PlayerActionsLogic on GameStateNotifier {
     );
     return true;
   }
-
 
   bool issueAttack(GridPosition target, {required bool melee}) {
     final marine = state.selectedMarine;
@@ -89,10 +85,16 @@ extension PlayerActionsLogic on GameStateNotifier {
     return true;
   }
 
-
   bool activateAbility(GridPosition target) {
     final marine = state.selectedMarine;
-    if (marine == null || state.commandPoints <= 0) {
+    if (!state.isMarinePhase ||
+        marine == null ||
+        marine.hp <= 0 ||
+        marine.actionPoints <= 0) {
+      state = emit(state, 'This battle-brother cannot use an ability now.');
+      return false;
+    }
+    if (state.commandPoints <= 0) {
       state = emit(state, 'No command points available.');
       return false;
     }
@@ -139,7 +141,10 @@ extension PlayerActionsLogic on GameStateNotifier {
         squad[state.selectedMarineIndex] = marine.copyWith(
           actionPoints: max(0, marine.actionPoints - 1),
         );
-        state = state.copyWith(commandPoints: max(0, state.commandPoints - 1), squad: squad);
+        state = state.copyWith(
+          commandPoints: max(0, state.commandPoints - 1),
+          squad: squad,
+        );
         return true;
       }
     }
@@ -169,7 +174,6 @@ extension PlayerActionsLogic on GameStateNotifier {
     state = state.copyWith(commandPoints: state.commandPoints - cost);
     return true;
   }
-
 
   bool plantBomb(GridPosition target) {
     final marine = state.selectedMarine;
@@ -206,7 +210,6 @@ extension PlayerActionsLogic on GameStateNotifier {
     );
     return true;
   }
-
 
   bool deployReserveMarineAt(int reserveIndex, GridPosition tile) {
     if (reserveIndex < 0 || reserveIndex >= state.reserveSquad.length) {
@@ -274,17 +277,17 @@ extension PlayerActionsLogic on GameStateNotifier {
     return true;
   }
 
-
   void deployBeacon(GridPosition tile) {
     if (!state.deployBeaconTiles.contains(tile)) return;
     final marine = state.selectedMarine!;
-    
-    final newBeacons = Set<GridPosition>.from(state.activeDropBeacons)..add(tile);
+
+    final newBeacons = Set<GridPosition>.from(state.activeDropBeacons)
+      ..add(tile);
     final squad = List<Marine>.from(state.squad);
     squad[state.selectedMarineIndex] = marine.copyWith(
       actionPoints: max(0, marine.actionPoints - 1),
     );
-    
+
     state = emit(
       state.copyWith(
         activeDropBeacons: newBeacons,
@@ -294,6 +297,4 @@ extension PlayerActionsLogic on GameStateNotifier {
       'Drop Beacon deployed at $tile.',
     );
   }
-
-
 }

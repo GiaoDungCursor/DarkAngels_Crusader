@@ -30,7 +30,6 @@ class MarineComponent extends SpriteAnimationGroupComponent<UnitState>
   final int index;
   Marine marineState;
   CircleComponent? _selectionRing;
-  RectangleComponent? _actedBadge;
   double _idleTime = 0;
   bool _animationsReady = false;
   bool _selected = false;
@@ -71,7 +70,7 @@ class MarineComponent extends SpriteAnimationGroupComponent<UnitState>
   }
 
   @override
-  void onTapDown(TapDownEvent event) {
+  void onTapUp(TapUpEvent event) {
     game.selectMarine(index);
   }
 
@@ -84,7 +83,6 @@ class MarineComponent extends SpriteAnimationGroupComponent<UnitState>
       position = target;
       opacity = marine.hp <= 0 ? 0.35 : opacity;
       _syncSelection(selected);
-      _syncActedBadge(marine.actionPoints == 0);
       return;
     }
 
@@ -92,7 +90,6 @@ class MarineComponent extends SpriteAnimationGroupComponent<UnitState>
       current = UnitState.dead;
       opacity = 0.8;
       _syncSelection(selected);
-      _syncActedBadge(marine.actionPoints == 0);
       return;
     }
 
@@ -110,7 +107,6 @@ class MarineComponent extends SpriteAnimationGroupComponent<UnitState>
 
     opacity = marine.hp <= 0 ? 0.35 : 1;
     _syncSelection(selected);
-    _syncActedBadge(marine.actionPoints == 0);
   }
 
   void pulseAttack() {
@@ -157,17 +153,38 @@ class MarineComponent extends SpriteAnimationGroupComponent<UnitState>
     }
   }
 
-  void _syncActedBadge(bool acted) {
-    if (acted && _actedBadge == null) {
-      _actedBadge = RectangleComponent(
-        size: Vector2(size.x * 0.52, 5),
-        position: Vector2(size.x * 0.24, size.y + 2),
-        paint: Paint()..color = const Color(0xFF87919C),
+  @override
+  void render(Canvas canvas) {
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.x / 2, size.y * 0.84),
+        width: size.x * 0.80,
+        height: size.y * 0.24,
+      ),
+      Paint()..color = const Color(0x77000000),
+    );
+    super.render(canvas);
+    if (marineState.hp <= 0) return;
+    final hp = (marineState.hp / marineState.maxHp).clamp(0.0, 1.0);
+    final left = size.x * 0.17;
+    final width = size.x * 0.66;
+    canvas.drawRect(
+      Rect.fromLTWH(left - 1, size.y + 5, width + 2, 5),
+      Paint()..color = const Color(0xDD090E0C),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(left, size.y + 6, width * hp, 3),
+      Paint()
+        ..color = hp > 0.4 ? const Color(0xFF8DAE8A) : const Color(0xFFDA8071),
+    );
+    for (var i = 0; i < marineState.maxActionPoints; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(left + i * 10, size.y + 14, 7, 3),
+        Paint()
+          ..color = i < marineState.actionPoints
+              ? const Color(0xFFC5A66B)
+              : const Color(0xFF354037),
       );
-      add(_actedBadge!);
-    } else if (!acted && _actedBadge != null) {
-      _actedBadge!.removeFromParent();
-      _actedBadge = null;
     }
   }
 }
