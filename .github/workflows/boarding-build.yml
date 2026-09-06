@@ -1,0 +1,51 @@
+name: Boarding Action prototype
+on:
+  pull_request:
+    paths: ['godot_boarding/**', '.github/workflows/boarding-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: boarding-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: '4.5.1'
+          use-dotnet: false
+          include-templates: true
+      - name: Import project
+        run: godot --headless --path godot_boarding --editor --import 2>&1 | tee import.log
+      - name: Check scripts and gameplay
+        run: |
+          godot --headless --path godot_boarding --script tests/smoke.gd 2>&1 | tee smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' import.log smoke.log; then exit 1; fi
+          grep 'BOARDING_SMOKE failures=0' smoke.log
+      - name: Render actual game screens
+        run: |
+          xvfb-run -a godot --path godot_boarding --audio-driver Dummy --script tests/capture.gd 2>&1 | tee capture.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' capture.log; then exit 1; fi
+      - name: Export Windows game
+        run: |
+          mkdir -p godot_boarding/build/windows
+          godot --headless --path godot_boarding --export-release 'Windows Desktop' 2>&1 | tee export.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' export.log; then exit 1; fi
+          test -s godot_boarding/build/windows/BoardingAction.exe
+          test -s godot_boarding/build/windows/BoardingAction.pck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BoardingAction-Windows
+          path: godot_boarding/build/windows/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BoardingAction-review
+          path: |
+            godot_boarding/build/review/
+            *.log
