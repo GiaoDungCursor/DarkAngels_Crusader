@@ -20,23 +20,27 @@ class MarineTile extends StatelessWidget {
     final hpPercent = marine.maxHp > 0 ? marine.hp / marine.maxHp : 0.0;
 
     final isSpent = marine.actionPoints == 0;
-    final actionText = isSpent ? 'spent' : 'AP: ${marine.actionPoints}/${marine.maxActionPoints}';
+    final actionText = marine.hp <= 0
+        ? 'FALLEN'
+        : isSpent
+        ? 'SPENT'
+        : 'AP: ${marine.actionPoints}/${marine.maxActionPoints}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        onTap: marine.hp > 0 ? onTap : null,
+        borderRadius: BorderRadius.circular(3),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF24313D) : const Color(0xFF131C25),
-            borderRadius: BorderRadius.circular(8),
+            color: selected ? const Color(0xFF253329) : const Color(0xFF121A16),
+            borderRadius: BorderRadius.circular(3),
             border: Border.all(
               color: selected
-                  ? const Color(0xFFD8A93A)
-                  : const Color(0xFF253342),
+                  ? const Color(0xFFC5A66B)
+                  : const Color(0xFF354037),
             ),
           ),
           child: Row(
@@ -50,7 +54,7 @@ class MarineTile extends StatelessWidget {
                         : const Color(0xFF322516),
                     foregroundColor: isSpent
                         ? const Color(0xFF87919C)
-                        : const Color(0xFFD8A93A),
+                        : const Color(0xFFC5A66B),
                     backgroundImage: marine.portrait == null
                         ? null
                         : AssetImage(marine.portrait!),
@@ -68,17 +72,17 @@ class MarineTile extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: selected
-                              ? const Color(0xFFD8A93A)
-                              : const Color(0xFF263440),
+                              ? const Color(0xFFC5A66B)
+                              : const Color(0xFF354037),
                           borderRadius: BorderRadius.circular(99),
-                          border: Border.all(color: const Color(0xFF0E151D)),
+                          border: Border.all(color: const Color(0xFF121A16)),
                         ),
                         child: Text(
                           orderLabel!,
                           style: TextStyle(
                             color: selected
                                 ? const Color(0xFF101010)
-                                : const Color(0xFFB9C3CC),
+                                : const Color(0xFFB7B9AC),
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
                           ),
@@ -106,7 +110,7 @@ class MarineTile extends StatelessWidget {
                           style: TextStyle(
                             color: isSpent
                                 ? const Color(0xFF87919C)
-                                : const Color(0xFF77D48B),
+                                : const Color(0xFF8DAE8A),
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
@@ -117,7 +121,7 @@ class MarineTile extends StatelessWidget {
                       '${marine.role}  |  AR ${marine.armor.defense}  RNG ${marine.weapon.range.toInt()}',
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF9FAAB5),
+                        color: Color(0xFF9CA69B),
                         fontSize: 12,
                       ),
                     ),
@@ -129,8 +133,8 @@ class MarineTile extends StatelessWidget {
                         minHeight: 5,
                         backgroundColor: const Color(0xFF2B343D),
                         color: hpPercent > 0.45
-                            ? const Color(0xFF77D48B)
-                            : const Color(0xFFFF6B5F),
+                            ? const Color(0xFF8DAE8A)
+                            : const Color(0xFFDA8071),
                       ),
                     ),
                   ],

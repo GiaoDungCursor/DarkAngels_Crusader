@@ -18,7 +18,7 @@ Command an elite squad of Space Marines through intense grid-based combat. Manag
 
 ### Prerequisites
 Before you begin, ensure you have the following installed on your machine:
-* [Flutter SDK](https://docs.flutter.dev/get-started/install) (Version 3.19.0 or higher recommended)
+* [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.38.10 is used by CI; Dart 3.10.4 or newer is required)
 * An IDE with Flutter support (like VS Code, Android Studio, or IntelliJ IDEA)
 
 ### How to Run Locally
@@ -60,3 +60,51 @@ Before you begin, ensure you have the following installed on your machine:
 
 ---
 *For the Emperor!*
+
+## Visual rebuild
+
+The campaign interface now uses a shared forest-green, brass, and ivory theme,
+bundled fonts, and responsive layouts. Existing game artwork is reused.
+
+- New menu, strategium, mission selection, and mission-specific briefing.
+- Quick Deploy enters the first battlefield directly.
+- Commands sit below the battlefield. The squad panel becomes a drawer on narrow screens.
+- Health and AP indicators, damage feedback, camera bounds, fit-to-map, and focus controls.
+- Rejected orders no longer play successful attack effects.
+- Armory equipment carries into the next mission.
+- Repeated Overwatch and abilities without AP are rejected.
+- Grid pathfinding and threat getters are evaluated once per frame.
+
+### Controls
+
+| Input | Action |
+| --- | --- |
+| 1–9 / Tab | Select a brother / next brother with AP |
+| Q / W / E / R | Move / shoot / melee / ability |
+| O / B / X | Overwatch / deploy beacon / plant bomb |
+| F | Focus selected brother |
+| Space | End squad turn |
+| Escape | Pause |
+| Middle mouse drag / touch drag | Pan |
+| Mouse wheel | Zoom |
+
+### Review builds
+
+The **Crusade build and review** workflow runs on pull requests and can be started
+manually. It analyzes Dart, runs the gameplay and responsive UI tests, and builds
+Windows and web artifacts. The Windows download must be extracted in full;
+keep its DLLs and data directory beside the executable.
+
+UI tests render real Flutter screens into the **crusade-ui-review** artifact at
+desktop, portrait, and compact landscape sizes. To run locally:
+
+```bash
+flutter pub get --enforce-lockfile
+flutter analyze --no-fatal-infos
+flutter test --reporter expanded
+flutter build windows --release
+```
+
+Settings apply to the current app session. This change does not introduce campaign
+save files or replace the existing sprites with 3D assets. Font licensing is in
+assets/fonts/LICENSE-DejaVu.txt.

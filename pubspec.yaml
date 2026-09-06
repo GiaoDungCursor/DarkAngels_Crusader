@@ -61,6 +61,14 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  fonts:
+    - family: CrusadeSans
+      fonts:
+        - asset: assets/fonts/CrusadeSans.ttf
+    - family: CrusadeSerif
+      fonts:
+        - asset: assets/fonts/CrusadeSerif.ttf
+
   assets:
     - assets/portraits/
     - assets/images/backgrounds/

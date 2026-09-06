@@ -101,7 +101,7 @@ class _ResultPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = victory ? const Color(0xFF77D48B) : const Color(0xFFE55A5A);
+    final accent = victory ? const Color(0xFF8DAE8A) : const Color(0xFFE55A5A);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0xEA0A1017),
@@ -148,7 +148,7 @@ class _ResultPanel extends StatelessWidget {
                       ? 'Drop pod recovery beacon locked. The clue is secured and the squad withdraws under covering fire.'
                       : 'The strike force is wounded and pulled back for rearmament. The war for Obolus Prime continues.',
                   style: const TextStyle(
-                    color: Color(0xFFB9C3CC),
+                    color: Color(0xFFB7B9AC),
                     fontWeight: FontWeight.w700,
                     height: 1.35,
                   ),
@@ -188,7 +188,7 @@ class _ResultPanel extends StatelessWidget {
                     child: Text('MISSION SELECT'),
                   ),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFD8A93A),
+                    backgroundColor: const Color(0xFFC5A66B),
                     foregroundColor: const Color(0xFF101010),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6),
@@ -205,7 +205,7 @@ class _ResultPanel extends StatelessWidget {
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFFB9C3CC)),
+                    side: const BorderSide(color: Color(0xFFB7B9AC)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6),
                     ),
@@ -249,7 +249,7 @@ class _StatChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF111B24),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFF31404C)),
+        border: Border.all(color: const Color(0xFF354037)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -259,14 +259,14 @@ class _StatChip extends StatelessWidget {
             Text(
               '$label ',
               style: const TextStyle(
-                color: Color(0xFF9FAAB5),
+                color: Color(0xFF9CA69B),
                 fontWeight: FontWeight.w800,
               ),
             ),
             Text(
               value,
               style: const TextStyle(
-                color: Color(0xFFD8A93A),
+                color: Color(0xFFC5A66B),
                 fontWeight: FontWeight.w900,
               ),
             ),

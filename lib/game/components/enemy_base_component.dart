@@ -27,7 +27,7 @@ class EnemyBaseComponent extends SpriteComponent
       paint: Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
-        ..color = const Color(0xFFFF4E9A),
+        ..color = const Color(0xFFDA8071),
     );
     add(_targetRing);
 
@@ -37,7 +37,7 @@ class EnemyBaseComponent extends SpriteComponent
       position: Vector2(size.x / 2, -8),
       textRenderer: TextPaint(
         style: const TextStyle(
-          color: Color(0xFFFFE066),
+          color: Color(0xFFC5A66B),
           fontSize: 10,
           fontWeight: FontWeight.w900,
           letterSpacing: 1,

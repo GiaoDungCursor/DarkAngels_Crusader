@@ -47,13 +47,13 @@ class ArmoryScreen extends ConsumerWidget {
                   image: AssetImage('assets/images/backgrounds/armory_background.png'),
                   fit: BoxFit.cover,
                 ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFD8A93A), width: 2),
+                borderRadius: BorderRadius.circular(3),
+                border: Border.all(color: const Color(0xFFC5A66B), width: 2),
               ),
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.48),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(3),
                 ),
                 padding: EdgeInsets.all(compact ? 16 : 24),
                 child: SingleChildScrollView(
@@ -67,7 +67,7 @@ class ArmoryScreen extends ConsumerWidget {
                           const Text(
                             'SHIP ARMORY',
                             style: TextStyle(
-                              color: Color(0xFFD8A93A),
+                              color: Color(0xFFC5A66B),
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 2,
@@ -76,25 +76,25 @@ class ArmoryScreen extends ConsumerWidget {
                           Text(
                             'RP: ${state.requisitionPoints}',
                             style: const TextStyle(
-                              color: Color(0xFF77D48B),
+                              color: Color(0xFF8DAE8A),
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ],
                       ),
-                      const Divider(color: Color(0xFFD8A93A)),
+                      const Divider(color: Color(0xFFC5A66B)),
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xEE0E151D),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFF31404C)),
+                          color: const Color(0xEE121A16),
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(color: const Color(0xFF354037)),
                           boxShadow: [
                             BoxShadow(
                               color: const Color(
-                                0xFFD8A93A,
+                                0xFFC5A66B,
                               ).withValues(alpha: 0.18),
                               blurRadius: 18,
                               spreadRadius: 2,
@@ -118,7 +118,7 @@ class ArmoryScreen extends ConsumerWidget {
                                   const Text(
                                     'SELECTED BATTLE-BROTHER',
                                     style: TextStyle(
-                                      color: Color(0xFFD8A93A),
+                                      color: Color(0xFFC5A66B),
                                       fontSize: 11,
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: 1.1,
@@ -136,7 +136,7 @@ class ArmoryScreen extends ConsumerWidget {
                                   Text(
                                     '${marine.role}\nWeapon: ${marine.weapon.name}\nArmor: ${marine.armor.name}',
                                     style: const TextStyle(
-                                      color: Color(0xFFB9C3CC),
+                                      color: Color(0xFFB7B9AC),
                                       fontSize: 13,
                                       height: 1.35,
                                     ),
@@ -252,7 +252,7 @@ class _UpgradeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: canAfford ? onTap : null,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(3),
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 160),
         opacity: canAfford ? 1 : 0.55,
@@ -262,17 +262,17 @@ class _UpgradeCard extends StatelessWidget {
             color: const Color(0xEE131C25),
             border: Border.all(
               color: canAfford
-                  ? const Color(0xFFD8A93A)
-                  : const Color(0xFF253342),
+                  ? const Color(0xFFC5A66B)
+                  : const Color(0xFF354037),
             ),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(3),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(icon, color: const Color(0xFFD8A93A)),
+                  Icon(icon, color: const Color(0xFFC5A66B)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -287,7 +287,7 @@ class _UpgradeCard extends StatelessWidget {
                     canAfford ? '$cost RP' : 'Need $cost RP',
                     style: TextStyle(
                       color: canAfford
-                          ? const Color(0xFF77D48B)
+                          ? const Color(0xFF8DAE8A)
                           : const Color(0xFFFFB15E),
                       fontWeight: FontWeight.bold,
                     ),
@@ -297,7 +297,7 @@ class _UpgradeCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 description,
-                style: const TextStyle(color: Color(0xFF9FAAB5), fontSize: 12),
+                style: const TextStyle(color: Color(0xFF9CA69B), fontSize: 12),
               ),
               const SizedBox(height: 10),
               Row(
@@ -305,7 +305,7 @@ class _UpgradeCard extends StatelessWidget {
                   Icon(
                     canAfford ? Icons.check_circle : Icons.lock,
                     color: canAfford
-                        ? const Color(0xFF77D48B)
+                        ? const Color(0xFF8DAE8A)
                         : const Color(0xFFFFB15E),
                     size: 16,
                   ),
@@ -314,7 +314,7 @@ class _UpgradeCard extends StatelessWidget {
                     canAfford ? 'Tap to equip' : 'Insufficient RP',
                     style: TextStyle(
                       color: canAfford
-                          ? const Color(0xFF77D48B)
+                          ? const Color(0xFF8DAE8A)
                           : const Color(0xFFFFB15E),
                       fontSize: 12,
                       fontWeight: FontWeight.w800,

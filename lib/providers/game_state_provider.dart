@@ -33,11 +33,30 @@ class GameStateNotifier extends Notifier<GameState> {
 
   void startMission(int index, {GridPosition? selectedDropZone}) {
     final safeIndex = index.clamp(0, campaignMaps.length - 1);
-    state = newMissionState(
+    final loadouts = {
+      for (final marine in [...state.squad, ...state.reserveSquad])
+        marine.name: marine,
+    };
+    final next = newMissionState(
       safeIndex,
       requisitionPoints: state.requisitionPoints,
       selectedDropZone: selectedDropZone,
       event: 'Mission loaded: ${campaignMaps[safeIndex].name}.',
+    );
+    Marine equip(Marine marine) {
+      final previous = loadouts[marine.name];
+      return previous == null
+          ? marine
+          : marine.copyWith(
+              weapon: previous.weapon,
+              armor: previous.armor,
+              perk: previous.perk,
+            );
+    }
+
+    state = next.copyWith(
+      squad: next.squad.map(equip).toList(),
+      reserveSquad: next.reserveSquad.map(equip).toList(),
     );
   }
 
@@ -102,51 +121,55 @@ class GameStateNotifier extends Notifier<GameState> {
     );
   }
 
-  void handleTileTap(GridPosition tile) {
+  /// Returns true only when an order changes gameplay state.
+  /// Renderers use this to avoid playing attack effects for rejected orders.
+  bool handleTileTap(GridPosition tile) {
     if (state.missionStatus != MissionStatus.active) {
       state = emit(state, 'Mission already resolved.');
-      return;
+      return false;
     }
-    
-    // Deployment phase check removed
-
     if (state.activationPhase != ActivationPhase.marines) {
       state = emit(state, 'Wait for the enemy phase to resolve.');
-      return;
+      return false;
     }
     switch (state.actionMode) {
       case ActionMode.move:
-        issueMove(tile);
+        return issueMove(tile);
       case ActionMode.shoot:
-        issueAttack(tile, melee: false);
+        return issueAttack(tile, melee: false);
       case ActionMode.melee:
-        issueAttack(tile, melee: true);
+        return issueAttack(tile, melee: true);
       case ActionMode.ability:
-        activateAbility(tile);
+        return activateAbility(tile);
       case ActionMode.overwatch:
-        setOverwatch();
+        return setOverwatch();
       case ActionMode.deployReserve:
         final reserveIndex = state.selectedReserveIndex;
         if (reserveIndex == null) {
           state = emit(state, 'Select a reserve marine first.');
-        } else {
-          deployReserveMarineAt(reserveIndex, tile);
+          return false;
         }
+        return deployReserveMarineAt(reserveIndex, tile);
       case ActionMode.plantBomb:
-        plantBomb(tile);
+        return plantBomb(tile);
       case ActionMode.deployBeacon:
+        if (!state.deployBeaconTiles.contains(tile)) return false;
         deployBeacon(tile);
+        return true;
       case null:
         state = emit(state, 'Choose a command mode first.');
+        return false;
     }
   }
 
-
-
-
-  void setOverwatch() {
+  bool setOverwatch() {
     final marine = state.selectedMarine;
-    if (marine == null || marine.actionPoints == 0) return;
+    if (!state.isMarinePhase ||
+        marine == null ||
+        marine.hp <= 0 ||
+        marine.actionPoints <= 0 ||
+        marine.isOverwatching)
+      return false;
     final squad = List<Marine>.from(state.squad);
     squad[state.selectedMarineIndex] = marine.copyWith(
       actionPoints: max(0, marine.actionPoints - 1),
@@ -156,8 +179,8 @@ class GameStateNotifier extends Notifier<GameState> {
       state.copyWith(squad: squad),
       '${marine.name} enters Overwatch.',
     );
+    return true;
   }
-
 
   void tickSimulation(double rawDt) {
     if (state.missionStatus != MissionStatus.active) return;
@@ -214,13 +237,15 @@ class GameStateNotifier extends Notifier<GameState> {
         activationRound: afterEnemies.activationRound + 1,
         actionMode: ActionMode.move,
         clearSelectedReserve: true,
-        commandPoints: min(GameState.maxCommandPoints, afterEnemies.commandPoints + 1),
+        commandPoints: min(
+          GameState.maxCommandPoints,
+          afterEnemies.commandPoints + 1,
+        ),
       ),
       'Squad Phase Begins. Command points regenerated.',
       important: true,
     );
   }
-
 
   void addRP(int amount) {
     state = state.copyWith(requisitionPoints: state.requisitionPoints + amount);
@@ -278,8 +303,6 @@ class GameStateNotifier extends Notifier<GameState> {
     );
   }
 
-
-
   bool useRP(int amount) {
     if (state.requisitionPoints >= amount) {
       state = state.copyWith(
@@ -314,7 +337,9 @@ class GameStateNotifier extends Notifier<GameState> {
   }) {
     var activeMap = campaignMaps[index];
     final squad = _initSquad(activeMap, selectedDropZone);
-    final dropBeacon = selectedDropZone ?? (squad.isNotEmpty ? squad.first.gridPosition : null);
+    final dropBeacon =
+        selectedDropZone ??
+        (squad.isNotEmpty ? squad.first.gridPosition : null);
     return GameState(
       commandPoints: 5,
       requisitionPoints: requisitionPoints,
@@ -346,21 +371,33 @@ class GameStateNotifier extends Notifier<GameState> {
       statusMessage:
           'Drop pod landed. Cpt. Varro is active. Four marines deployed.',
       events: [
-        CombatEvent(event ?? 'Mission loaded: ${activeMap.name}.', important: true),
+        CombatEvent(
+          event ?? 'Mission loaded: ${activeMap.name}.',
+          important: true,
+        ),
       ],
       selectedDropZones: dropBeacon != null ? {dropBeacon} : const {},
     );
   }
 
-  static List<Marine> _initSquad(TacticalMap map, GridPosition? selectedDropZone) {
+  static List<Marine> _initSquad(
+    TacticalMap map,
+    GridPosition? selectedDropZone,
+  ) {
     return _allMarines(map, selectedDropZone).take(4).toList();
   }
 
-  static List<Marine> _initReserveSquad(TacticalMap map, GridPosition? selectedDropZone) {
+  static List<Marine> _initReserveSquad(
+    TacticalMap map,
+    GridPosition? selectedDropZone,
+  ) {
     return _allMarines(map, selectedDropZone).skip(4).toList();
   }
 
-  static List<Marine> _allMarines(TacticalMap map, GridPosition? selectedDropZone) {
+  static List<Marine> _allMarines(
+    TacticalMap map,
+    GridPosition? selectedDropZone,
+  ) {
     const defaultWeapon = Weapon(
       name: 'Godwyn-pattern Boltgun',
       type: WeaponType.boltgun,
@@ -377,13 +414,31 @@ class GameStateNotifier extends Notifier<GameState> {
 
     // (name, role, portrait, hp, spriteKey)
     final data = [
-      ('Cpt. Varro', 'Commander - Deathwing', 'assets/portraits/cpt_varro.png', 110, 'terminator'),
+      (
+        'Cpt. Varro',
+        'Commander - Deathwing',
+        'assets/portraits/cpt_varro.png',
+        110,
+        'terminator',
+      ),
       ('Iolan', 'Plasma Gunner', 'assets/portraits/iolan.png', 90, 'marine'),
       ('Marek', 'Apothecary', 'assets/portraits/marek.png', 90, 'marine'),
       ('Soren', 'Heavy Bolter', 'assets/portraits/soren.png', 95, 'marine'),
-      ('Rusk', 'Assault - Ravenwing', 'assets/portraits/rusk.png', 88, 'marine'),
+      (
+        'Rusk',
+        'Assault - Ravenwing',
+        'assets/portraits/rusk.png',
+        88,
+        'marine',
+      ),
       ('Galen', 'Marksman', 'assets/portraits/galen.png', 84, 'marine'),
-      ('Titus', 'Bladeguard Veteran', 'assets/portraits/titus.png', 115, 'terminator'),
+      (
+        'Titus',
+        'Bladeguard Veteran',
+        'assets/portraits/titus.png',
+        115,
+        'terminator',
+      ),
       ('Nero', 'Techmarine', 'assets/portraits/nero.png', 92, 'marine'),
       ('Cassian', 'Veteran', 'assets/portraits/cassian.png', 96, 'marine'),
       ('Sevran', 'Flamer', 'assets/portraits/sevran.png', 90, 'marine'),
@@ -396,7 +451,8 @@ class GameStateNotifier extends Notifier<GameState> {
       // Tiles that are not safe to spawn a marine on
       final forbidden = <GridPosition>{
         selectedDropZone, // the pod itself
-        ...selectedDropZone.neighbors(), // keep landing area clear for reinforcements
+        ...selectedDropZone
+            .neighbors(), // keep landing area clear for reinforcements
         ...map.enemyBaseTiles,
         ...map.enemySpawns,
         ...map.hazardTiles,
@@ -444,7 +500,9 @@ class GameStateNotifier extends Notifier<GameState> {
       for (var y = 0; y < map.height; y++) {
         for (var x = 0; x < map.width; x++) {
           final tile = GridPosition(x, y);
-          if (map.isInside(tile) && map.isWalkable(tile) && !forbidden.contains(tile)) {
+          if (map.isInside(tile) &&
+              map.isWalkable(tile) &&
+              !forbidden.contains(tile)) {
             spawnPoints.add(tile);
             if (spawnPoints.length >= 10) break outer;
           }
@@ -453,18 +511,18 @@ class GameStateNotifier extends Notifier<GameState> {
     }
     // Final fallback – guarantee at least one point to avoid modulo-zero crash
     if (spawnPoints.isEmpty) {
-       // Search for ANY walkable tile if everything else is forbidden
-       for (var y = 0; y < map.height; y++) {
-         for (var x = 0; x < map.width; x++) {
-           final tile = GridPosition(x, y);
-           if (map.isWalkable(tile)) {
-             spawnPoints.add(tile);
-             break;
-           }
-         }
-         if (spawnPoints.isNotEmpty) break;
-       }
-       if (spawnPoints.isEmpty) spawnPoints.add(const GridPosition(1, 1));
+      // Search for ANY walkable tile if everything else is forbidden
+      for (var y = 0; y < map.height; y++) {
+        for (var x = 0; x < map.width; x++) {
+          final tile = GridPosition(x, y);
+          if (map.isWalkable(tile)) {
+            spawnPoints.add(tile);
+            break;
+          }
+        }
+        if (spawnPoints.isNotEmpty) break;
+      }
+      if (spawnPoints.isEmpty) spawnPoints.add(const GridPosition(1, 1));
     }
 
     return [
@@ -609,9 +667,6 @@ class GameStateNotifier extends Notifier<GameState> {
     };
   }
 
-
-
-
   EnemyUnit moveEnemyOffMarineTile(
     GameState current,
     EnemyUnit enemy,
@@ -634,11 +689,6 @@ class GameStateNotifier extends Notifier<GameState> {
     );
     return enemy.copyWith(position: destination);
   }
-
-
-
-
-
 
   void damageEnemy(
     int enemyIndex,
@@ -690,13 +740,12 @@ class GameStateNotifier extends Notifier<GameState> {
           : '$message $damage damage.',
     );
 
-    if (enemy.kind == EnemyKind.orkWarboss && 
-        enemy.hp > enemy.maxHp / 2 && 
+    if (enemy.kind == EnemyKind.orkWarboss &&
+        enemy.hp > enemy.maxHp / 2 &&
         nextHp <= enemy.maxHp / 2) {
       state = triggerWaaagh(state);
     }
   }
-
 
   GameState damageMarine(
     GameState current,
@@ -718,7 +767,6 @@ class GameStateNotifier extends Notifier<GameState> {
     squad[marineIndex] = marine.copyWith(hp: max(0, marine.hp - damage));
     return emit(current.copyWith(squad: squad), '$message $damage damage.');
   }
-
 
   // Deployment phase removed
   GameState emit(GameState next, String message, {bool important = false}) {

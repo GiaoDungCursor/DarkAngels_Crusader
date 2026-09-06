@@ -64,7 +64,7 @@ class EnemyComponent extends SpriteAnimationGroupComponent<UnitState>
   }
 
   @override
-  void onTapDown(TapDownEvent event) {
+  void onTapUp(TapUpEvent event) {
     game.attackEnemy(enemyId);
   }
 
